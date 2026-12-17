@@ -3,7 +3,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtCore import QLockFile, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.core.paths import database_path
@@ -19,6 +19,7 @@ def main() -> int:
         return 0
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     app.setStyleSheet(STYLE)
     path = database_path()
     lock = QLockFile(str(path.with_suffix(".lock")))

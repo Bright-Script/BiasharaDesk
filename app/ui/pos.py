@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.models.tables import SaleItem
 from app.services.products import search_products, to_units
+from app.services.settings import load_settings
 from app.services.sales import NAIROBI, checkout, line_total
 from app.ui.products import money
 
@@ -24,15 +25,15 @@ def quantity_text(milli: int) -> str:
     return f"{milli / 1000:.3f}".rstrip("0").rstrip(".")
 
 
-def show_receipt(parent, sale, items, paid) -> None:
+def show_receipt(parent, sale, items, paid, shop) -> None:
     """Preview the receipt. Printing never affects the saved sale."""
     when = sale.created_at.replace(tzinfo=timezone.utc).astimezone(NAIROBI)
-    lines = ["BiasharaDesk", f"Receipt #{sale.id}   {when:%d/%m/%Y %H:%M}", ""]
+    lines = [shop["business_name"], shop["phone"], f"Receipt #{sale.id}   {when:%d/%m/%Y %H:%M}", ""]
     for item in items:
         lines += [item.name, f"  {quantity_text(item.quantity_milli)} x "
                   f"{money(item.price_cents)} = {money(item.total_cents)}"]
     lines += ["", f"TOTAL  {money(sale.total_cents)}", paid,
-              f"Change {money(sale.change_cents)}", "", "Thank you!"]
+              f"Change {money(sale.change_cents)}", "", shop["footer"]]
     dialog = QDialog(parent)
     dialog.setWindowTitle("Receipt")
     dialog.resize(360, 460)
@@ -189,6 +190,7 @@ class PosPage(QWidget):
                                 cash, mpesa, self.reference.text())
                 items = list(session.scalars(
                     select(SaleItem).where(SaleItem.sale_id == sale.id)))
+                shop = load_settings(session)
         except (ValueError, PermissionError) as problem:
             QMessageBox.warning(self, "Sale not saved", str(problem))
             return
@@ -200,4 +202,4 @@ class PosPage(QWidget):
         for box in (self.cash, self.mpesa, self.reference):
             box.clear()
         self.redraw()
-        show_receipt(self, sale, items, paid)
+        show_receipt(self, sale, items, paid, shop)

@@ -46,3 +46,19 @@ def authenticate(session: Session, username: str, password: str) -> User | None:
         if bcrypt.checkpw(secret, user.password_hash):
             return user
     return None
+
+
+def set_active(session: Session, actor: User, user_id: int, active: bool) -> None:
+    """Disable or re-enable an account. Accounts are never deleted."""
+    require(actor, "manage_users")
+    if user_id == actor.id:
+        raise ValueError("You cannot disable your own account.")
+    session.get_one(User, user_id).is_active = active
+
+
+def reset_password(session: Session, actor: User, user_id: int, password: str) -> None:
+    require(actor, "manage_users")
+    if not MIN_PASSWORD_LENGTH <= len(password.encode()) <= 72:
+        raise ValueError("Password must be 8 to 72 bytes long.")
+    session.get_one(User, user_id).password_hash = bcrypt.hashpw(
+        password.encode(), bcrypt.gensalt())
