@@ -1,5 +1,5 @@
 """Phase 1 tables. Money is stored in cents, quantities in thousandths."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import CheckConstraint, ForeignKey, MetaData, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -102,3 +102,18 @@ class Payment(Base):
     method: Mapped[str] = mapped_column(String(10))
     amount_cents: Mapped[int]
     reference: Mapped[str | None] = mapped_column(String(20), unique=True)
+
+
+class Expense(Base):
+    """Expenses are voided, never deleted, so the history stays complete."""
+
+    __tablename__ = "expenses"
+    __table_args__ = (CheckConstraint("amount_cents > 0", name="amount"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    spent_on: Mapped[date] = mapped_column(index=True)
+    category: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(String(200))
+    amount_cents: Mapped[int]
+    method: Mapped[str] = mapped_column(String(10))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    is_void: Mapped[bool] = mapped_column(default=False)

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow,
 
 from app.services.auth import PERMISSIONS
 from app.ui.backup import BackupPage
+from app.ui.expenses import ExpensesPage
 from app.ui.inventory import InventoryPage
 from app.ui.pos import PosPage
 from app.ui.products import ProductsPage
@@ -37,6 +38,9 @@ class MainWindow(QMainWindow):
             inventory = InventoryPage(sessions, user)
             pages.addWidget(inventory)
             pages.currentChanged.connect(lambda _: inventory.refresh())
+        if "manage_expenses" in PERMISSIONS[user.role]:
+            sidebar.addItem("Expenses")
+            pages.addWidget(ExpensesPage(sessions, user))
         if "manage_backups" in PERMISSIONS[user.role]:
             sidebar.addItem("Backup")
             pages.addWidget(BackupPage(sessions))

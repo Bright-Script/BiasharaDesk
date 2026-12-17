@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.tables import User
 
 PERMISSIONS = {
-    "administrator": {"manage_users", "manage_products", "sell",
+    "administrator": {"manage_expenses", "manage_users", "manage_products", "sell",
                       "manage_backups", "manage_inventory"},
     "manager": {"manage_products", "manage_inventory"},
     "cashier": {"sell"},
