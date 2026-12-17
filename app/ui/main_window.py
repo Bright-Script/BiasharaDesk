@@ -2,6 +2,10 @@
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow,
                                QStackedWidget, QWidget)
 
+from app.services.auth import PERMISSIONS
+from app.ui.backup import BackupPage
+from app.ui.inventory import InventoryPage
+from app.ui.pos import PosPage
 from app.ui.products import ProductsPage
 
 STYLE = """
@@ -21,8 +25,21 @@ class MainWindow(QMainWindow):
         self.resize(1000, 620)
         sidebar, pages = QListWidget(), QStackedWidget()
         sidebar.setFixedWidth(190)
+        if "sell" in PERMISSIONS[user.role]:
+            sidebar.addItem("Point of Sale")
+            pages.addWidget(PosPage(sessions, user))
         sidebar.addItem("Products")
-        pages.addWidget(ProductsPage(sessions, user))
+        products = ProductsPage(sessions, user)
+        pages.addWidget(products)
+        pages.currentChanged.connect(lambda _: products.refresh())
+        if "manage_inventory" in PERMISSIONS[user.role]:
+            sidebar.addItem("Inventory")
+            inventory = InventoryPage(sessions, user)
+            pages.addWidget(inventory)
+            pages.currentChanged.connect(lambda _: inventory.refresh())
+        if "manage_backups" in PERMISSIONS[user.role]:
+            sidebar.addItem("Backup")
+            pages.addWidget(BackupPage(sessions))
         sidebar.currentRowChanged.connect(pages.setCurrentIndex)
         sidebar.setCurrentRow(0)
         body = QWidget()

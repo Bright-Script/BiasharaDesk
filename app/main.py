@@ -3,10 +3,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.core.paths import database_path
 from app.database.connection import build_engine, session_factory, upgrade_database
+from app.services.backup import daily_backup
 from app.ui.login import LoginDialog
 from app.ui.main_window import STYLE, MainWindow
 
@@ -19,6 +21,20 @@ def main() -> int:
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     path = database_path()
+    lock = QLockFile(str(path.with_suffix(".lock")))
+    lock.setStaleLockTime(0)
+    if not lock.tryLock(0):
+        QMessageBox.information(None, "BiasharaDesk", "BiasharaDesk is already open.")
+        return 0
+
+    def back_up() -> None:
+        try:
+            daily_backup(path, path.parent.parent / "backups")
+        except Exception as problem:  # warn, but let the shop keep working
+            QMessageBox.warning(None, "Automatic backup failed", str(problem))
+
+    if path.exists():
+        back_up()  # before migrations change anything
     upgrade_database(path)
     sessions = session_factory(build_engine(path))
     login = LoginDialog(sessions)
@@ -26,6 +42,10 @@ def main() -> int:
         return 0
     window = MainWindow(sessions, login.user)
     window.show()
+    timer = QTimer(interval=60 * 60 * 1000)
+    timer.timeout.connect(back_up)
+    timer.start()
+    back_up()
     return app.exec()
 
 

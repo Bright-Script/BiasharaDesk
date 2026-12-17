@@ -69,3 +69,36 @@ class AuditLog(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+
+class Sale(Base):
+    __tablename__ = "sales"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token: Mapped[str] = mapped_column(String(36), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    total_cents: Mapped[int]
+    change_cents: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=utc_now, index=True)
+
+
+class SaleItem(Base):
+    """Name, price and cost are copied so later edits do not rewrite history."""
+
+    __tablename__ = "sale_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    quantity_milli: Mapped[int]
+    price_cents: Mapped[int]
+    cost_cents: Mapped[int]
+    total_cents: Mapped[int]
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id"), index=True)
+    method: Mapped[str] = mapped_column(String(10))
+    amount_cents: Mapped[int]
+    reference: Mapped[str | None] = mapped_column(String(20), unique=True)
