@@ -6,6 +6,7 @@ from app.services.auth import PERMISSIONS
 from app.ui.backup import BackupPage
 from app.ui.dashboard import DashboardPage
 from app.ui.expenses import ExpensesPage
+from app.ui.history import HistoryPage
 from app.ui.inventory import InventoryPage
 from app.ui.pos import PosPage
 from app.ui.products import ProductsPage
@@ -52,6 +53,10 @@ class MainWindow(QMainWindow):
         if "sell" in PERMISSIONS[user.role]:
             sidebar.addItem("Point of Sale")
             pages.addWidget(PosPage(sessions, user))
+        sidebar.addItem("Sales History")
+        history = HistoryPage(sessions, user)
+        pages.addWidget(history)
+        pages.currentChanged.connect(lambda _: history.refresh())
         sidebar.addItem("Products")
         products = ProductsPage(sessions, user)
         pages.addWidget(products)

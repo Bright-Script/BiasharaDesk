@@ -25,7 +25,7 @@ def build_report(session: Session, actor: User, start: date, end: date) -> dict:
     require(actor, "view_reports")
     if start > end:
         raise ValueError("The From date is after the To date.")
-    during = (Sale.created_at >= _utc(start),
+    during = (Sale.voided_at.is_(None), Sale.created_at >= _utc(start),
               Sale.created_at < _utc(end + timedelta(days=1)))
     count, revenue = session.execute(select(
         func.count(Sale.id), func.coalesce(func.sum(Sale.total_cents), 0)

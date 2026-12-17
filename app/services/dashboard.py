@@ -16,7 +16,7 @@ def build_dashboard(session: Session, actor: User, today: date) -> dict:
     reports = [build_report(session, actor, day, day) for day in days]
     month = build_report(session, actor, today.replace(day=1), today)
     stock = search_products(session)
-    recent = session.scalars(select(Sale).order_by(Sale.id.desc()).limit(8))
+    recent = session.scalars(select(Sale).where(Sale.voided_at.is_(None)).order_by(Sale.id.desc()).limit(8))
     return {
         "today": dict(reports[-1]["summary"]),
         "week": [(day, dict(r["summary"])["Sales"]) for day, r in zip(days, reports)],

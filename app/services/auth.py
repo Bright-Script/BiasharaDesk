@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from app.models.tables import User
 
 PERMISSIONS = {
-    "administrator": {"view_reports", "manage_expenses", "manage_users", "manage_products", "sell",
+    "administrator": {"void_sales", "view_reports", "manage_expenses", "manage_users", "manage_products", "sell",
                       "manage_backups", "manage_inventory"},
-    "manager": {"manage_products", "manage_inventory"},
+    "manager": {"void_sales", "manage_products", "manage_inventory"},
     "cashier": {"sell"},
 }
 MIN_PASSWORD_LENGTH = 8

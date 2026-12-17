@@ -79,6 +79,8 @@ class Sale(Base):
     total_cents: Mapped[int]
     change_cents: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(default=utc_now, index=True)
+    voided_at: Mapped[datetime | None]
+    void_reason: Mapped[str | None] = mapped_column(String(100))
 
 
 class SaleItem(Base):
