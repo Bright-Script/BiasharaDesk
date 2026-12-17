@@ -8,6 +8,7 @@ from app.ui.expenses import ExpensesPage
 from app.ui.inventory import InventoryPage
 from app.ui.pos import PosPage
 from app.ui.products import ProductsPage
+from app.ui.reports import ReportsPage
 
 STYLE = """
 QListWidget { background: #14342b; color: white; border: 0; font-size: 15px; }
@@ -41,6 +42,11 @@ class MainWindow(QMainWindow):
         if "manage_expenses" in PERMISSIONS[user.role]:
             sidebar.addItem("Expenses")
             pages.addWidget(ExpensesPage(sessions, user))
+        if "view_reports" in PERMISSIONS[user.role]:
+            sidebar.addItem("Reports")
+            reports = ReportsPage(sessions, user)
+            pages.addWidget(reports)
+            pages.currentChanged.connect(lambda _: reports.refresh())
         if "manage_backups" in PERMISSIONS[user.role]:
             sidebar.addItem("Backup")
             pages.addWidget(BackupPage(sessions))
