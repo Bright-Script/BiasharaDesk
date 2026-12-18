@@ -1,8 +1,12 @@
 ; Inno Setup script for BiasharaDesk. Build with: iscc installer\biasharadesk.iss
+#ifndef AppVersion
+#define AppVersion "0.2.0"
+#endif
+
 [Setup]
 AppId={{6F1D3B52-8C0A-4E7B-9A21-3D5C7E4B1A01}
 AppName=BiasharaDesk
-AppVersion=0.1.0
+AppVersion={#AppVersion}
 AppPublisher=BiasharaDesk
 DefaultDirName={autopf}\BiasharaDesk
 DefaultGroupName=BiasharaDesk

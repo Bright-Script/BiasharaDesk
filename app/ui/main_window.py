@@ -16,6 +16,7 @@ from app.ui.pos import PosPage
 from app.ui.products import ProductsPage
 from app.ui.reports import ReportsPage
 from app.ui.settings import SettingsPage
+from app.version import __version__
 
 
 class MainWindow(QMainWindow):
@@ -62,6 +63,9 @@ class MainWindow(QMainWindow):
         column.addLayout(brand)
         column.addWidget(self.sidebar, 1)
         column.addWidget(self.dark_box)
+        version = QLabel(f"Version {__version__}")
+        version.setStyleSheet("color: #9fb8ae; font-size: 12px;")
+        column.addWidget(version)
 
         body = QWidget()
         layout = QHBoxLayout(body)
