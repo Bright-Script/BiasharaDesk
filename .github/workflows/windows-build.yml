@@ -13,13 +13,21 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - run: pyinstaller --noconfirm --windowed --name BiasharaDesk --paths . --add-data "migrations;migrations" app/main.py
-      - name: Check the packaged app starts
+      - run: pyinstaller --noconfirm --windowed --name BiasharaDeskRecovery --paths . --add-data "migrations;migrations" recovery/main.py
+      - name: Check the packaged programs start
         shell: pwsh
         run: |
-          $p = Start-Process dist/BiasharaDesk/BiasharaDesk.exe -ArgumentList "--check" -PassThru
-          if (-not $p.WaitForExit(60000)) { $p.Kill(); exit 1 }
-          exit $p.ExitCode
+          Remove-Item Env:QT_QPA_PLATFORM
+          foreach ($exe in "dist/BiasharaDesk/BiasharaDesk.exe", "dist/BiasharaDeskRecovery/BiasharaDeskRecovery.exe") {
+            $p = Start-Process $exe -ArgumentList "--check" -PassThru
+            if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "$exe did not finish" }
+            if ($p.ExitCode -ne 0) { throw "$exe failed with exit code $($p.ExitCode)" }
+          }
+      - run: choco install innosetup -y --no-progress
+      - run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\biasharadesk.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\recovery.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: BiasharaDesk-windows
-          path: dist/BiasharaDesk
+          name: BiasharaDesk-installers
+          path: installer/Output/*.exe

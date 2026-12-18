@@ -8,15 +8,32 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.core.paths import database_path
 from app.database.connection import build_engine, session_factory, upgrade_database
+from app.services.auth import create_user
 from app.services.backup import daily_backup
 from app.ui.login import LoginDialog
 from app.ui.main_window import STYLE, MainWindow
 
 
+def self_check() -> int:
+    """Build the main window on a temporary database to prove the install is complete."""
+    app = QApplication(sys.argv)
+    path = Path(tempfile.mkdtemp()) / "check.sqlite3"
+    upgrade_database(path)
+    engine = build_engine(path)
+    sessions = session_factory(engine)
+    with sessions.begin() as session:
+        user = create_user(session, None, "check", "check-password", "administrator")
+    window = MainWindow(sessions, user)
+    window.show()
+    app.processEvents()
+    window.close()
+    engine.dispose()
+    return 0
+
+
 def main() -> int:
     if "--check" in sys.argv:
-        upgrade_database(Path(tempfile.mkdtemp()) / "check.sqlite3")
-        return 0
+        return self_check()
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.styleHints().setColorScheme(Qt.ColorScheme.Light)
