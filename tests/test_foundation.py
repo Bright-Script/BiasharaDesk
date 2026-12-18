@@ -50,3 +50,13 @@ def test_amounts():
     for bad in ("1.005", "-1", "NaN"):
         with pytest.raises(ValueError):
             to_units(bad, 2)
+
+
+def test_product_codes_are_automatic(db):
+    with db.begin() as s:
+        user = admin(s)
+        first = create_product(s, user, name="Sugar", cost="1", price="2")
+        create_product(s, user, code="P00003", name="Salt", cost="1", price="2")
+        second = create_product(s, user, name="Rice", cost="1", price="2")
+        third = create_product(s, user, name="Beans", cost="1", price="2")
+        assert (first.code, second.code, third.code) == ("P00001", "P00004", "P00005")

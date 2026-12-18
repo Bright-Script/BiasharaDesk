@@ -20,14 +20,16 @@ class ProductDialog(QDialog):
 
     def __init__(self, parent, save, product=None) -> None:
         super().__init__(parent)
-        self.save = save
+        self.save, self.result = save, None
         self.setWindowTitle("Edit product" if product else "Add product")
         form = QFormLayout(self)
         self.inputs = {}
         for key, label in self.FIELDS.items():
-            if product and key == "opening_stock":
-                continue
+            if (product and key == "opening_stock") or (not product and key == "code"):
+                continue  # new codes are made automatically; stock changes use Inventory
             self.inputs[key] = QLineEdit("0" if key == "opening_stock" else "")
+            if key == "code":
+                self.inputs[key].setReadOnly(True)
             form.addRow(label, self.inputs[key])
         if product:
             values = (product.code, product.name, product.barcode or "",
@@ -43,7 +45,7 @@ class ProductDialog(QDialog):
 
     def submit(self) -> None:
         try:
-            self.save({key: box.text() for key, box in self.inputs.items()})
+            self.result = self.save({key: box.text() for key, box in self.inputs.items()})
         except (ValueError, PermissionError) as problem:
             QMessageBox.warning(self, "Not saved", str(problem))
         except SQLAlchemyError:
@@ -98,9 +100,12 @@ class ProductsPage(QWidget):
     def add(self) -> None:
         def save(values):
             with self.sessions.begin() as session:
-                service.create_product(session, self.user, **values)
-        if ProductDialog(self, save).exec():
+                return service.create_product(session, self.user, **values).code
+        dialog = ProductDialog(self, save)
+        if dialog.exec():
             self.refresh()
+            QMessageBox.information(self, "Product added",
+                                    f"Product code: {dialog.result}")
 
     def edit(self) -> None:
         if not (product := self.selected()):

@@ -1,7 +1,7 @@
 """Product registration with traceable opening stock."""
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.tables import AuditLog, InventoryMovement, Product, User
@@ -19,15 +19,23 @@ def to_units(value: str, places: int) -> int:
     return int(scaled)
 
 
-def create_product(session: Session, actor: User, *, code: str, name: str,
+def next_code(session: Session) -> str:
+    """The next free product code: P00001, P00002, and so on."""
+    number = (session.scalar(select(func.max(Product.id))) or 0) + 1
+    while session.scalar(select(Product.id).where(Product.code == f"P{number:05d}")):
+        number += 1
+    return f"P{number:05d}"
+
+
+def create_product(session: Session, actor: User, *, name: str, code: str = "",
                    cost: str, price: str, opening_stock: str = "0",
                    barcode: str | None = None) -> Product:
     """Add a product. The caller's transaction commits all records together."""
     require(actor, "manage_products")
-    if not code.strip() or not name.strip():
-        raise ValueError("Product code and name are required.")
+    if not name.strip():
+        raise ValueError("Product name is required.")
     product = Product(
-        code=code.strip(), name=name.strip(), barcode=barcode or None,
+        code=code.strip() or next_code(session), name=name.strip(), barcode=barcode or None,
         cost_cents=to_units(cost, 2), price_cents=to_units(price, 2),
         quantity_milli=to_units(opening_stock, 3),
     )
