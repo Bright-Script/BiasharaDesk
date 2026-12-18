@@ -4,11 +4,12 @@ from uuid import uuid4
 
 from PySide6.QtCore import Qt
 from PySide6.QtPrintSupport import QPrintDialog, QPrinter
-from PySide6.QtGui import QTextDocument
+from PySide6.QtGui import (QFontDatabase, QTextCursor, QTextDocument,
+                           QTextImageFormat)
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFormLayout,
                                QHBoxLayout, QHeaderView, QInputDialog,
                                QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMessageBox, QPlainTextEdit, QPushButton,
+                               QMessageBox, QPushButton, QTextEdit,
                                QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from app.models.tables import SaleItem
 from app.services.products import search_products, to_units
 from app.services.settings import load_settings
 from app.services.sales import NAIROBI, checkout, line_total
+from app.ui.branding import receipt_logo
 from app.ui.products import money
 
 
@@ -37,13 +39,24 @@ def show_receipt(parent, sale, items, paid, shop) -> None:
     dialog = QDialog(parent)
     dialog.setWindowTitle("Receipt")
     dialog.resize(360, 460)
-    text = QPlainTextEdit("\n".join(lines), readOnly=True)
+    doc = QTextDocument()
+    doc.setDefaultFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+    doc.setPlainText("\n".join(lines))
+    if shop.get("logo"):
+        picture = QTextImageFormat()
+        picture.setName(str(shop["logo"]))
+        picture.setWidth(120)
+        top = QTextCursor(doc)
+        top.insertImage(picture)
+        top.insertBlock()
+    text = QTextEdit(readOnly=True)
+    text.setDocument(doc)
     button = QPushButton("Print")
 
     def print_receipt() -> None:
         printer = QPrinter()
         if QPrintDialog(printer, dialog).exec():
-            QTextDocument(text.toPlainText()).print_(printer)
+            doc.print_(printer)
 
     button.clicked.connect(print_receipt)
     layout = QVBoxLayout(dialog)
@@ -202,4 +215,5 @@ class PosPage(QWidget):
         for box in (self.cash, self.mpesa, self.reference):
             box.clear()
         self.redraw()
+        shop["logo"] = receipt_logo(self.sessions, shop)
         show_receipt(self, sale, items, paid, shop)

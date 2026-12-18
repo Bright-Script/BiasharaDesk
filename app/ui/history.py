@@ -9,6 +9,7 @@ from app.services import history as service
 from app.services.auth import PERMISSIONS
 from app.services.sales import NAIROBI
 from app.services.settings import load_settings
+from app.ui.branding import receipt_logo
 from app.ui.pos import show_receipt
 from app.ui.products import money
 from app.ui.reports import fill, make_table
@@ -62,6 +63,7 @@ class HistoryPage(QWidget):
         note = "REVERSED" if sale.voided_at else "COPY"
         text = (f"Cash received {money(paid.get('cash', 0) + sale.change_cents)}   "
                 f"M-Pesa {money(paid.get('mpesa', 0))}\n*** {note} ***")
+        shop["logo"] = receipt_logo(self.sessions, shop)
         show_receipt(self, sale, items, text, shop)
 
     def void(self) -> None:

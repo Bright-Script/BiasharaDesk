@@ -12,8 +12,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
-      - run: pyinstaller --noconfirm --windowed --name BiasharaDesk --paths . --add-data "migrations;migrations" app/main.py
-      - run: pyinstaller --noconfirm --windowed --name BiasharaDeskRecovery --paths . --add-data "migrations;migrations" recovery/main.py
+      - run: pyinstaller --noconfirm --windowed --name BiasharaDesk --paths . --icon assets/icon.ico --add-data "migrations;migrations" --add-data "assets;assets" app/main.py
+      - run: pyinstaller --noconfirm --windowed --name BiasharaDeskRecovery --paths . --icon assets/icon.ico --add-data "migrations;migrations" recovery/main.py
       - name: Check the packaged programs start
         shell: pwsh
         run: |

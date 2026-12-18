@@ -3,15 +3,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, Qt, QTimer
+from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from app.core.paths import database_path
+from app.core.paths import asset_path, database_path
 from app.database.connection import build_engine, session_factory, upgrade_database
 from app.services.auth import create_user
 from app.services.backup import daily_backup
 from app.ui.login import LoginDialog
-from app.ui.main_window import STYLE, MainWindow
+from app.ui.main_window import MainWindow
+from app.ui.theme import apply_theme, load_dark
 
 
 def self_check() -> int:
@@ -35,9 +37,8 @@ def main() -> int:
     if "--check" in sys.argv:
         return self_check()
     app = QApplication(sys.argv)
-    app.setStyle("Fusion")
-    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
-    app.setStyleSheet(STYLE)
+    app.setWindowIcon(QIcon(str(asset_path("icon.png"))))
+    apply_theme(app, load_dark())
     path = database_path()
     lock = QLockFile(str(path.with_suffix(".lock")))
     lock.setStaleLockTime(0)

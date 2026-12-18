@@ -11,3 +11,8 @@ def database_path() -> Path:
     folder = Path(locate("BiasharaDesk", appauthor=False)) / "data"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / "biasharadesk.sqlite3"
+
+
+def asset_path(name: str) -> Path:
+    """Locate a bundled file such as the icon, installed or in development."""
+    return Path(__file__).resolve().parents[2] / "assets" / name

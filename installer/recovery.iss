@@ -11,6 +11,8 @@ OutputDir=Output
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
+SetupIconFile=..\assets\icon.ico
+UninstallDisplayIcon={app}\BiasharaDeskRecovery.exe
 Compression=lzma2
 SolidCompression=yes
 

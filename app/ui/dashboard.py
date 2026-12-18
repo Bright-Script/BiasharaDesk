@@ -3,7 +3,7 @@ from PySide6.QtCharts import (QBarCategoryAxis, QBarSeries, QBarSet, QChart,
                               QChartView, QHorizontalBarSeries, QValueAxis)
 from PySide6.QtCore import QDate, QMargins, Qt
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import (QFrame, QGridLayout, QHeaderView, QLabel,
+from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHeaderView, QLabel,
                                QScrollArea, QVBoxLayout, QWidget)
 
 from app.services.dashboard import build_dashboard
@@ -21,7 +21,11 @@ def chart_view(title: str, labels: list[str], values: list[float],
     bars.setColor(QColor(color))
     series = QHorizontalBarSeries() if horizontal else QBarSeries()
     series.append(bars)
+    dark = bool(QApplication.instance().property("dark"))
     chart = QChart()
+    chart.setTheme(QChart.ChartTheme.ChartThemeDark if dark else QChart.ChartTheme.ChartThemeLight)
+    chart.setBackgroundBrush(QColor("#1b252b" if dark else "#ffffff"))
+    chart.setBackgroundRoundness(8)
     chart.addSeries(series)
     chart.setTitle(title)
     chart.legend().hide()
@@ -37,6 +41,8 @@ def chart_view(title: str, labels: list[str], values: list[float],
         chart.addAxis(axis, side)
         series.attachAxis(axis)
     view = QChartView(chart)
+    view.setBackgroundBrush(QColor("#11181c" if dark else "#f4f6f8"))
+    view.setFrameShape(QFrame.Shape.NoFrame)
     view.setRenderHint(QPainter.RenderHint.Antialiasing)
     view.setMinimumHeight(270)
     return view

@@ -1,5 +1,8 @@
 """Business details and staff accounts (administrator only)."""
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFormLayout,
+from pathlib import Path
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout,
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit,
                                QMessageBox, QPushButton, QVBoxLayout, QWidget)
 from sqlalchemy import select
@@ -7,12 +10,16 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.tables import User
 from app.services import auth, settings
+from app.ui import branding
 from app.ui.reports import fill, make_table
 
 
 class SettingsPage(QWidget):
+    logo_changed = Signal()
+
     def __init__(self, sessions, user) -> None:
         super().__init__()
+        self.folder = branding.data_folder(sessions)
         self.sessions, self.user, self.users = sessions, user, []
         with sessions() as session:
             saved = settings.load_settings(session)
@@ -20,6 +27,22 @@ class SettingsPage(QWidget):
         business = QFormLayout()
         for label, box in zip(("Business name", "Phone", "Receipt message"), self.business):
             business.addRow(label, box)
+        self.preview = QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
+        self.preview.setFixedSize(64, 64)
+        choose, remove = QPushButton("Choose logo…"), QPushButton("Remove logo")
+        choose.clicked.connect(self.choose_logo)
+        remove.clicked.connect(self.remove_logo)
+        logo_row = QWidget()
+        row = QHBoxLayout(logo_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        for widget in (self.preview, choose, remove):
+            row.addWidget(widget)
+        row.addStretch()
+        self.receipt_logo = QCheckBox("Print the logo on receipts")
+        self.receipt_logo.setChecked(saved["logo_on_receipt"] == "1")
+        business.addRow("Logo", logo_row)
+        business.addRow("", self.receipt_logo)
+        self.show_preview()
         save = QPushButton("Save business details")
         save.clicked.connect(self.save_business)
         self.name, self.password, self.role = QLineEdit(), QLineEdit(), QComboBox()
@@ -73,8 +96,33 @@ class SettingsPage(QWidget):
 
     def save_business(self) -> None:
         values = [box.text() for box in self.business]
-        if self.run(lambda s: settings.save_settings(s, self.user, *values)):
+        if self.run(lambda s: settings.save_settings(
+                s, self.user, *values, self.receipt_logo.isChecked())):
             QMessageBox.information(self, "Saved", "Business details saved.")
+
+    def show_preview(self) -> None:
+        pixmap = branding.logo_pixmap(self.folder).scaled(
+            64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation)
+        self.preview.setPixmap(pixmap)
+
+    def choose_logo(self) -> None:
+        name, _ = QFileDialog.getOpenFileName(
+            self, "Choose logo", "", "Pictures (*.png *.jpg *.jpeg *.bmp)")
+        if not name:
+            return
+        try:
+            branding.save_logo(self.folder, name)
+        except (ValueError, OSError) as problem:
+            QMessageBox.warning(self, "Logo not saved", str(problem))
+            return
+        self.show_preview()
+        self.logo_changed.emit()
+
+    def remove_logo(self) -> None:
+        branding.remove_logo(self.folder)
+        self.show_preview()
+        self.logo_changed.emit()
 
     def add_user(self) -> None:
         if self.run(lambda s: auth.create_user(

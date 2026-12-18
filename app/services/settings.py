@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.models.tables import AuditLog, Setting, User
 from app.services.auth import require
 
-DEFAULTS = {"business_name": "BiasharaDesk", "phone": "", "footer": "Thank you!"}
+DEFAULTS = {"business_name": "BiasharaDesk", "phone": "", "footer": "Thank you!",
+            "logo_on_receipt": "0"}
 
 
 def kenyan_phone(text: str) -> str:
@@ -26,12 +27,13 @@ def load_settings(session: Session) -> dict[str, str]:
     return {**DEFAULTS, **saved}
 
 
-def save_settings(session: Session, actor: User, name: str, phone: str, footer: str) -> None:
+def save_settings(session: Session, actor: User, name: str, phone: str, footer: str,
+                  logo_on_receipt: bool = False) -> None:
     require(actor, "manage_users")
     if not name.strip():
         raise ValueError("Enter the business name.")
     values = {"business_name": name.strip(), "phone": kenyan_phone(phone),
-              "footer": footer.strip()}
+              "footer": footer.strip(), "logo_on_receipt": "1" if logo_on_receipt else "0"}
     for key, value in values.items():
         session.merge(Setting(key=key, value=value))
     session.add(AuditLog(user_id=actor.id, action="Changed business settings"))
