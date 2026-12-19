@@ -37,3 +37,14 @@ def save_settings(session: Session, actor: User, name: str, phone: str, footer: 
     for key, value in values.items():
         session.merge(Setting(key=key, value=value))
     session.add(AuditLog(user_id=actor.id, action="Changed business settings"))
+
+
+def get_last_seen(session: Session):
+    """The latest time the app was seen running, used to catch clock rollback."""
+    from datetime import datetime
+    row = session.get(Setting, "license_last_seen")
+    return datetime.fromisoformat(row.value) if row else None
+
+
+def set_last_seen(session: Session, when) -> None:
+    session.merge(Setting(key="license_last_seen", value=when.isoformat()))
