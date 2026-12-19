@@ -18,6 +18,7 @@ Record sales, track stock, watch profit and keep safe backups, with no internet 
 - [Develop](#develop)
 - [Project layout](#project-layout)
 - [Design decisions](#design-decisions)
+- [Trials and activation keys](#trials-and-activation-keys)
 - [Releasing](#releasing)
 - [Status and limitations](#status-and-limitations)
 - [License](#license)
@@ -162,6 +163,10 @@ The screens only collect input and show results. Rules such as permissions, stoc
 - **Times are stored in UTC** and shown in Kenya time (UTC+3).
 - **SQLite runs with foreign keys, WAL mode and a busy timeout.** Schema changes are Alembic migrations, and the database is never recreated.
 
+## Trials and activation keys
+
+The app needs an **activation key** to run. The developer creates a long key for each client (a time-limited trial, a subscription or a full license), tied to that client's computer. Clients can enter a new key in **Settings → Activation** at any time to add time or make the license permanent, without interruption. When time runs out, the app shows the developer's contact details and a box for a new key. Records are never deleted. See [docs/LICENSING.md](docs/LICENSING.md).
+
 ## Releasing
 
 Push a version tag such as `v0.3.0`. GitHub builds both installers with Windows, runs the tests, checks that the packaged programs start and publishes the installers on the Releases page. Details are in [docs/RELEASING.md](docs/RELEASING.md).
@@ -174,6 +179,7 @@ BiasharaDesk is an early release (see the version in the sidebar). The core dail
 - Not built yet: customers and credit sales, suppliers and purchases, discounts, product categories, importing and exporting products, partial returns of single items, PDF reports, encrypted backups and a native C++ calculation engine.
 - A sale can only be reversed as a whole. Refunding the customer is done by hand.
 - Receipt printing uses the Windows print dialog. ESC/POS thermal printers and barcode scanners that act as a keyboard have not been tested with real hardware.
+- Keys are checked offline, which stops copying and editing but not an expert who modifies the program itself.
 - One computer only: there is no multi-terminal or network mode, and two copies of the app cannot run at once.
 - The installers are not code-signed, and the interface is in English only.
 - The recovery tool does not ask for a login, so anyone who can use the computer can export its records.

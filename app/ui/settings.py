@@ -10,12 +10,15 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.tables import User
 from app.services import auth, settings
+from app.core import license as licensing
+from app.services import activation
 from app.ui import branding
 from app.ui.reports import fill, make_table
 
 
 class SettingsPage(QWidget):
     logo_changed = Signal()
+    activation_changed = Signal(object)
 
     def __init__(self, sessions, user) -> None:
         super().__init__()
@@ -66,6 +69,17 @@ class SettingsPage(QWidget):
         layout.addWidget(QLabel("Business", objectName="heading"))
         layout.addLayout(business)
         layout.addWidget(save)
+        self.activation_text = QLabel(wordWrap=True)
+        computer = QLineEdit(licensing.machine_id(), readOnly=True)
+        self.key_box = QLineEdit(placeholderText="Paste a new activation key here")
+        activate = QPushButton("Activate")
+        activate.clicked.connect(self.activate)
+        layout.addWidget(QLabel("Activation", objectName="heading"))
+        layout.addWidget(self.activation_text)
+        layout.addWidget(QLabel("Computer ID (give this when asking for a key):"))
+        for widget in (computer, self.key_box, activate):
+            layout.addWidget(widget)
+        self.show_activation()
         layout.addWidget(QLabel("Staff accounts", objectName="heading"))
         layout.addLayout(staff)
         layout.addWidget(add)
@@ -99,6 +113,28 @@ class SettingsPage(QWidget):
         if self.run(lambda s: settings.save_settings(
                 s, self.user, *values, self.receipt_logo.isChecked())):
             QMessageBox.information(self, "Saved", "Business details saved.")
+
+    def show_activation(self, status=None) -> None:
+        if status is None:
+            with self.sessions.begin() as session:
+                status = activation.current_status(session, self.folder)
+        if status.expires:
+            text = (f"{status.kind.capitalize()}: valid until {status.expires:%d %B %Y}"
+                    f" ({status.days_left} days left)")
+        else:
+            text = "Fully activated: no end date" if status.ok else status.message
+        self.activation_text.setText(text if status.ok else status.message)
+
+    def activate(self) -> None:
+        with self.sessions.begin() as session:
+            status = activation.activate(session, self.folder, self.key_box.text())
+        if not status.ok:
+            QMessageBox.warning(self, "Activation", status.message)
+            return
+        self.key_box.clear()
+        self.show_activation(status)
+        self.activation_changed.emit(status)
+        QMessageBox.information(self, "Activation", "Activated. Thank you!")
 
     def show_preview(self) -> None:
         pixmap = branding.logo_pixmap(self.folder).scaled(

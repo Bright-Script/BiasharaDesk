@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel,
-                               QListWidget, QMainWindow, QStackedWidget,
+                               QListWidget, QMainWindow, QScrollArea, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from app.services.auth import PERMISSIONS
@@ -20,7 +20,7 @@ from app.version import __version__
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, sessions, user) -> None:
+    def __init__(self, sessions, user, license_status=None) -> None:
         super().__init__()
         self.setWindowTitle(f"BiasharaDesk - {user.username} ({user.role})")
         self.resize(1200, 760)
@@ -42,9 +42,10 @@ class MainWindow(QMainWindow):
             if permission is None or permission in allowed:
                 self.sidebar.addItem(title)
                 page = build()
-                self.pages.addWidget(page)
+                self.pages.addWidget(self.scrollable(page) if title == "Settings" else page)
                 if title == "Settings":
                     page.logo_changed.connect(self.load_logo)
+                    page.activation_changed.connect(self.update_license)
         self.sidebar.currentRowChanged.connect(self.show_page)
 
         self.logo = QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
@@ -66,6 +67,10 @@ class MainWindow(QMainWindow):
         version = QLabel(f"Version {__version__}")
         version.setStyleSheet("color: #9fb8ae; font-size: 12px;")
         column.addWidget(version)
+        self.trial_label = QLabel()
+        self.trial_label.setStyleSheet("color: #f2c94c; font-weight: bold;")
+        column.addWidget(self.trial_label)
+        self.update_license(license_status)
 
         body = QWidget()
         layout = QHBoxLayout(body)
@@ -75,6 +80,25 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.pages, 1)
         self.setCentralWidget(body)
         self.sidebar.setCurrentRow(0)
+
+    @staticmethod
+    def scrollable(page: QWidget) -> QScrollArea:
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(page)
+        return area
+
+    def update_license(self, status) -> None:
+        """Show the days left on a trial, or when a subscription is close to ending."""
+        text = ""
+        if status and status.ok and status.days_left is not None:
+            left = status.days_left
+            if status.kind == "trial" or left <= 14:
+                name = status.kind.capitalize()
+                text = (f"{name} ends today" if left == 0
+                        else f"{name}: {left} day{'s' * (left != 1)} left")
+        self.trial_label.setText(text)
+        self.trial_label.setVisible(bool(text))
 
     def load_logo(self) -> None:
         """Show the shop logo (or the default icon) in the sidebar and as the window icon."""

@@ -9,11 +9,31 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.core.paths import asset_path, database_path
 from app.database.connection import build_engine, session_factory, upgrade_database
+from app.services import activation
 from app.services.auth import create_user
 from app.services.backup import daily_backup
+from app.ui.license_dialog import ActivationDialog
 from app.ui.login import LoginDialog
 from app.ui.main_window import MainWindow
 from app.ui.theme import apply_theme, load_dark
+
+
+def ensure_license(sessions, folder: Path):
+    """Return a valid activation status, asking for a key if needed. None means stop."""
+    def read():
+        with sessions.begin() as session:
+            return activation.current_status(session, folder)
+
+    def submit(text: str):
+        with sessions.begin() as session:
+            return activation.activate(session, folder, text)
+
+    status = read()
+    if not status.ok:
+        if not ActivationDialog(status, submit).exec():
+            return None
+        status = read()
+    return status if status.ok else None
 
 
 def self_check() -> int:
@@ -56,13 +76,17 @@ def main() -> int:
         back_up()  # before migrations change anything
     upgrade_database(path)
     sessions = session_factory(build_engine(path))
+    status = ensure_license(sessions, path.parent)
+    if status is None:
+        return 0
     login = LoginDialog(sessions)
     if not login.exec():
         return 0
-    window = MainWindow(sessions, login.user)
+    window = MainWindow(sessions, login.user, status)
     window.show()
     timer = QTimer(interval=60 * 60 * 1000)
     timer.timeout.connect(back_up)
+    timer.timeout.connect(lambda: ensure_license(sessions, path.parent) or app.quit())
     timer.start()
     back_up()
     return app.exec()
