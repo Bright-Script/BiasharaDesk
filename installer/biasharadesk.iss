@@ -4,7 +4,7 @@
 #endif
 
 [Setup]
-AppId={{6F1D3B52-8C0A-4E7B-9A21-3D5C7E4B1A01}
+AppId={{6F1D3B52-8C0A-4E7B-9A21-3D5C7E4B1A01}}
 AppName=BiasharaDesk
 AppVersion={#AppVersion}
 AppPublisher=BiasharaDesk
